@@ -367,6 +367,10 @@ body {
   pointer-events: none;
 }
 
+.game-timer-position-guides {
+  visibility: hidden;
+}
+
 .game-timer-position-guides img {
   user-select: none;
   -webkit-user-drag: none;
