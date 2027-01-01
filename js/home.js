@@ -399,7 +399,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     };
 
-    const gameDurationMilliseconds = 5 * 60 * 1000;
+    const gameDurationMilliseconds = 3 * 60 * 1000;
 
     const updateGameTimer = () => {
       const elapsed = performance.now() - gameStartedAt;
