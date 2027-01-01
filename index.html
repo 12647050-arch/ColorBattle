@@ -1,0 +1,251 @@
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <title>ColorBattle</title>
+    <link rel="stylesheet" href="./css/home.css">
+  </head>
+  <body>
+    <main id="home-screen" class="home-screen" aria-label="ColorBattle ホーム画面">
+      <img
+        class="home-illustration"
+        src="./assets/home/イラスト２.png"
+        alt="ColorBattleのホーム画面。真似して絵画というタイトルと絵の見本が描かれています。"
+        fetchpriority="high"
+      >
+      <img
+        class="home-press-enter"
+        src="./assets/home/pressenter.png"
+        alt="Press Enter"
+      >
+    </main>
+
+    <main
+      id="mode-select-screen"
+      class="mode-select-screen"
+      aria-label="プレイモード選択画面"
+      hidden
+    >
+      <div class="mode-select-stage">
+        <img
+          class="mode-select-illustration"
+          src="./assets/mode-select/選択画面.png"
+          alt="一人プレイ・みんなでプレイの選択画面"
+          fetchpriority="high"
+        >
+        <div class="mode-option mode-option--solo">
+          <button
+            class="mode-option-hit-area"
+            type="button"
+            aria-label="一人プレイ"
+          ></button>
+          <div class="mode-option-art">
+            <img
+              class="mode-option-illustration"
+              src="./assets/mode-select/ひとりでプレイ.png"
+              alt=""
+              draggable="false"
+            >
+          </div>
+        </div>
+        <div class="mode-option mode-option--group">
+          <button
+            class="mode-option-hit-area"
+            type="button"
+            aria-label="みんなでプレイ"
+          ></button>
+          <div class="mode-option-art">
+            <img
+              class="mode-option-illustration"
+              src="./assets/mode-select/みんなとプレイ.png"
+              alt=""
+              draggable="false"
+            >
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <main
+      id="art-style-select-screen"
+      class="art-style-select-screen"
+      aria-label="絵画・日本画の選択画面"
+      data-selected-style=""
+      hidden
+    >
+      <div class="art-style-select-stage">
+        <img
+          class="art-style-select-background"
+          src="./assets/art-style-select/選択画面.png"
+          alt=""
+          fetchpriority="high"
+        >
+        <div class="art-style-option art-style-option--painting">
+          <button
+            class="art-style-hit-area"
+            type="button"
+            data-art-style="painting"
+            aria-label="絵画をプレイ"
+            aria-pressed="false"
+          ></button>
+          <img
+            class="art-style-option-illustration"
+            src="./assets/art-style-select/絵画をプレイ.png"
+            alt=""
+            draggable="false"
+          >
+        </div>
+        <div class="art-style-option art-style-option--japanese">
+          <button
+            class="art-style-hit-area"
+            type="button"
+            data-art-style="japanese"
+            aria-label="日本画をプレイ"
+            aria-pressed="false"
+          ></button>
+          <img
+            class="art-style-option-illustration"
+            src="./assets/art-style-select/日本画をプレイ.png"
+            alt=""
+            draggable="false"
+          >
+        </div>
+        <div class="art-style-start">
+          <button
+            class="art-style-start-hit-area"
+            type="button"
+            aria-label="プレイを開始"
+            disabled
+          ></button>
+          <img
+            class="art-style-start-illustration"
+            src="./assets/art-style-select/プレイを開始.png"
+            alt=""
+            draggable="false"
+          >
+        </div>
+      </div>
+    </main>
+
+    <main
+      id="game-screen"
+      class="game-screen"
+      aria-label="ゲーム画面"
+      data-selected-color=""
+      hidden
+    >
+      <div class="game-stage">
+        <img
+          class="game-background"
+          src="./assets/game/play%20背景.png"
+          alt="ゲーム画面の背景"
+          fetchpriority="high"
+        >
+
+        <!-- 描画用Canvas -->
+        <canvas
+          id="drawing-canvas"
+          class="drawing-canvas"
+          width="7800"
+          height="4875"
+          aria-label="描画エリア"
+        ></canvas>
+
+        <!-- 塗り絵の線画（描画Canvasより手前に表示） -->
+        <img
+          class="game-line-art"
+          src="./assets/game/線画.png"
+          alt=""
+          aria-hidden="true"
+          draggable="false"
+        >
+
+        <img class="game-color-overlay" src="./assets/game/カラー1.png" alt="" aria-hidden="true">
+        <img class="game-color-overlay" src="./assets/game/カラー2.png" alt="" aria-hidden="true">
+        <img class="game-color-overlay" src="./assets/game/カラー３.png" alt="" aria-hidden="true">
+        <img class="game-color-overlay" src="./assets/game/カラー４.png" alt="" aria-hidden="true">
+
+        <img
+          class="game-brush-overlay"
+          src="./assets/game/太い筆.png"
+          data-brush-image="thick"
+          alt=""
+          aria-hidden="true"
+        >
+        <img
+          class="game-brush-overlay"
+          src="./assets/game/普通の筆.png"
+          data-brush-image="medium"
+          alt=""
+          aria-hidden="true"
+        >
+        <img
+          class="game-brush-overlay"
+          src="./assets/game/細い筆.png"
+          data-brush-image="thin"
+          alt=""
+          aria-hidden="true"
+        >
+
+        <!-- 筆のクリック判定領域 -->
+        <button
+          type="button"
+          class="game-brush-hit-area"
+          data-brush="thick"
+          aria-label="太い筆を選択"
+        ></button>
+
+        <button
+          type="button"
+          class="game-brush-hit-area"
+          data-brush="medium"
+          aria-label="普通の筆を選択"
+        ></button>
+
+        <button
+          type="button"
+          class="game-brush-hit-area"
+          data-brush="thin"
+          aria-label="細い筆を選択"
+        ></button>
+
+        <button
+          class="game-color-hit-area game-color-hit-area--1"
+          type="button"
+          data-color="1"
+          aria-label="色1を選択"
+          aria-pressed="false"
+        ></button>
+
+        <button
+          class="game-color-hit-area game-color-hit-area--2"
+          type="button"
+          data-color="2"
+          aria-label="色2を選択"
+          aria-pressed="false"
+        ></button>
+
+        <button
+          class="game-color-hit-area game-color-hit-area--3"
+          type="button"
+          data-color="3"
+          aria-label="色3を選択"
+          aria-pressed="false"
+        ></button>
+
+        <button
+          class="game-color-hit-area game-color-hit-area--4"
+          type="button"
+          data-color="4"
+          aria-label="色4を選択"
+          aria-pressed="false"
+        ></button>
+      </div>
+    </main>
+
+    <script src="./js/home.js"></script>
+  </body>
+</html>

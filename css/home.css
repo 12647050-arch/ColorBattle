@@ -1,0 +1,502 @@
+
+/*
+ * 表示調整: --home-image-scale は 1.0 が通常、1.1 / 1.2 / 1.3 で拡大します。
+ * 画面全体を覆うため、拡大率は 1.0 以上にしてください。
+ * --home-image-x は 0% が左、50% が中央、100% が右、
+ * --home-image-y は 0% が上、50% が中央、100% が下です。
+ */
+:root {
+  --home-image-scale: 1;
+  --home-image-x: 50%;
+  --home-image-y: 50%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background: #24303c;
+}
+
+.home-screen {
+  position: relative;
+  display: grid;
+  width: 100vw;
+  height: 100vh;
+  place-items: center;
+  overflow: hidden;
+}
+
+.home-illustration {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  background: #24303c;
+  object-fit: cover;
+  object-position: var(--home-image-x) var(--home-image-y);
+  transform: scale(var(--home-image-scale));
+  transform-origin: center;
+}
+
+.home-press-enter {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  object-position: var(--home-image-x) var(--home-image-y);
+  transform-origin: 27.435897% 63.241026%;
+  animation: home-press-enter-pulse 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes home-press-enter-pulse {
+  0%,
+  100% {
+    transform: scale(var(--home-image-scale));
+  }
+
+  50% {
+    transform: scale(calc(var(--home-image-scale) * 1.04));
+  }
+}
+
+.home-screen[hidden],
+.mode-select-screen[hidden] {
+  display: none;
+}
+
+.mode-select-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: #24303c;
+}
+
+.mode-select-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 160vh);
+  aspect-ratio: 16 / 10;
+  transform: translate(-50%, -50%);
+}
+
+.mode-select-illustration {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.mode-option {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mode-option-hit-area {
+  position: absolute;
+  z-index: 2;
+  left: 15.923077%;
+  width: 20.935897%;
+  height: 7.630769%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.mode-option--solo .mode-option-hit-area {
+  top: 61.45641%;
+}
+
+.mode-option--group .mode-option-hit-area {
+  top: 71.876923%;
+  width: 24.064103%;
+  height: 7.487179%;
+}
+
+.mode-option-art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform-origin: center;
+  pointer-events: none;
+  transition: transform 180ms ease-in-out;
+}
+
+.mode-option-hit-area:hover + .mode-option-art {
+  transform: scale(1.035);
+}
+
+.mode-option--solo .mode-option-art {
+  transform-origin: 26.397436% 65.271795%;
+}
+
+.mode-option--solo .mode-option-illustration {
+  transform-origin: 26.397436% 65.271795%;
+}
+
+.mode-option--group .mode-option-art {
+  transform-origin: 27.961538% 75.630769%;
+}
+
+.mode-option--group .mode-option-illustration {
+  transform-origin: 27.961538% 75.630769%;
+}
+
+.mode-option-illustration {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mode-option-hit-area:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.art-style-select-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  background: #24303c;
+}
+
+.art-style-select-screen[hidden] {
+  display: none;
+}
+
+.art-style-select-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 160vh);
+  aspect-ratio: 16 / 10;
+  transform: translate(-50%, -50%);
+}
+
+.art-style-select-background {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.art-style-option,
+.art-style-start {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.art-style-option {
+  z-index: 1;
+}
+
+.art-style-start {
+  z-index: 2;
+}
+
+.art-style-option-illustration,
+.art-style-start-illustration {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+}
+
+.art-style-option-illustration {
+  transform-origin: center;
+  transition: transform 180ms ease-in-out;
+}
+
+.art-style-option--painting .art-style-option-illustration {
+  transform-origin: 26.37% 65.31%;
+}
+
+.art-style-option--japanese .art-style-option-illustration {
+  transform-origin: 28.1% 75.72%;
+}
+
+.art-style-hit-area,
+.art-style-start-hit-area {
+  position: absolute;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  pointer-events: auto;
+}
+
+.art-style-hit-area {
+  top: 61.9%;
+  left: 16.2%;
+  width: 20.3%;
+  height: 6.8%;
+  cursor: pointer;
+}
+
+.art-style-option--japanese .art-style-hit-area {
+  top: 72.3%;
+  left: 16.5%;
+  width: 23.2%;
+  height: 6.9%;
+}
+
+.art-style-hit-area:hover + .art-style-option-illustration {
+  transform: scale(1.035);
+}
+
+.art-style-option[data-selected="true"] .art-style-hit-area {
+  outline: 3px solid #f4cf66;
+  outline-offset: 3px;
+  border-radius: 0.75rem;
+}
+
+.art-style-start-hit-area {
+  top: 80.7%;
+  left: 14.4%;
+  width: 23.8%;
+  height: 10.4%;
+  cursor: pointer;
+}
+
+.art-style-start-illustration {
+  transform-origin: 26.27% 86.12%;
+  transition: opacity 180ms ease-in-out;
+}
+
+.art-style-start-hit-area:disabled + .art-style-start-illustration {
+  opacity: 0.48;
+}
+
+.art-style-start-hit-area:disabled {
+  cursor: not-allowed;
+}
+
+.art-style-hit-area:focus-visible,
+.art-style-start-hit-area:focus-visible {
+  outline: 3px solid #f4cf66;
+  outline-offset: 4px;
+}
+
+#game-screen[hidden] {
+  display: none;
+}
+
+.game-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  background: #24303c;
+}
+
+.game-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 160vh);
+  aspect-ratio: 16 / 10;
+  transform: translate(-50%, -50%);
+}
+
+.game-background,
+.game-color-overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+}
+
+.game-background {
+  z-index: 0;
+}
+
+/* 描画用Canvas */
+.drawing-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: auto;
+  touch-action: none;
+
+  /* 描画範囲.pngの白い部分だけに描画を表示 */
+  -webkit-mask-image: url("../assets/game/描画範囲.png");
+  mask-image: url("../assets/game/描画範囲.png");
+
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  -webkit-mask-position: center;
+  mask-position: center;
+
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+/* 線画：描画Canvasや筆画像より手前に表示 */
+.game-line-art {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.game-color-overlay {
+  z-index: 1;
+}
+
+.game-color-hit-area {
+  position: absolute;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.game-color-hit-area--1 {
+  top: 23.3%;
+  left: 2.4%;
+  width: 7.1%;
+  height: 8.5%;
+}
+
+.game-color-hit-area--2 {
+  top: 23.3%;
+  left: 10.1%;
+  width: 7.7%;
+  height: 8.5%;
+}
+
+.game-color-hit-area--3 {
+  top: 31.9%;
+  left: 2.4%;
+  width: 7.1%;
+  height: 9.9%;
+}
+
+.game-color-hit-area--4 {
+  top: 31.9%;
+  left: 10.1%;
+  width: 7.7%;
+  height: 9.9%;
+}
+
+.game-color-hit-area[aria-pressed="true"] {
+  outline: 3px solid #f4cf66;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px rgba(36, 48, 60, 0.65);
+}
+
+.game-color-hit-area:focus-visible {
+  outline: 3px solid #f4cf66;
+  outline-offset: 3px;
+}
+
+/* 筆の画像 */
+.game-brush-overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* 選択中の筆を輪郭に沿って強調 */
+.game-brush-overlay[data-selected="true"] {
+  filter: drop-shadow(0 0 3px #f4cf66) drop-shadow(0 0 5px #f4cf66);
+}
+
+/* 筆ごとのクリック判定領域 */
+.game-brush-hit-area {
+  position: absolute;
+  z-index: 4;
+  padding: 0;
+  border: none;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+/* 太い筆 */
+.game-brush-hit-area[data-brush="thick"] {
+  z-index: 6;
+  left: 3.7949%;
+  top: 44.4103%;
+  width: 4.7179%;
+  height: 14.7077%;
+}
+
+/* 普通の筆 */
+.game-brush-hit-area[data-brush="medium"] {
+  z-index: 5;
+  left: 9.4872%;
+  top: 47.036%;
+  width: 3.6282%;
+  height: 12.0821%;
+}
+
+/* 細い筆 */
+.game-brush-hit-area[data-brush="thin"] {
+  z-index: 4;
+  left: 2.7436%;
+  top: 43.7949%;
+  width: 13.7821%;
+  height: 15.3026%;
+}
