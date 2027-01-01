@@ -4,13 +4,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const artStyleScreen = document.getElementById("art-style-select-screen");
   const gameScreen = document.getElementById("game-screen");
   const resultScreen = document.getElementById("result-screen");
+  const resultOverlay = resultScreen?.querySelector(".result-overlay");
 
   if (
     !(homeScreen instanceof HTMLElement) ||
     !(modeSelectScreen instanceof HTMLElement) ||
     !(artStyleScreen instanceof HTMLElement) ||
     !(gameScreen instanceof HTMLElement) ||
-    !(resultScreen instanceof HTMLElement)
+    !(resultScreen instanceof HTMLElement) ||
+    !(resultOverlay instanceof HTMLElement)
   ) {
     throw new Error("All ColorBattle screens must be present");
   }
@@ -421,6 +423,7 @@ document.addEventListener("DOMContentLoaded", () => {
           gameTimerInterval = null;
         }
 
+        resultOverlay.append(drawingCanvas);
         gameScreen.hidden = true;
         resultScreen.hidden = false;
       }

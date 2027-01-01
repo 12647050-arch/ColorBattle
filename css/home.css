@@ -325,16 +325,18 @@ body {
   position: fixed;
   inset: 0;
   z-index: 5;
-  display: grid;
-  place-items: center;
   overflow: hidden;
   background: #24303c;
 }
 
-.result-stage {
-  position: relative;
-  width: min(100vw, 160vh);
+.result-stage,
+.game-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 160vh);
   aspect-ratio: 16 / 10;
+  transform: translate(-50%, -50%);
 }
 
 .result-background,
@@ -343,12 +345,6 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-.result-background {
-  display: block;
-  object-fit: contain;
-  object-position: center;
 }
 
 .result-overlay {
@@ -363,17 +359,9 @@ body {
   background: #24303c;
 }
 
-.game-stage {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(100vw, 160vh);
-  aspect-ratio: 16 / 10;
-  transform: translate(-50%, -50%);
-}
-
 .game-background,
-.game-color-overlay {
+.game-color-overlay,
+.result-background {
   position: absolute;
   inset: 0;
   display: block;
@@ -486,6 +474,12 @@ body {
 
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
+}
+
+#result-screen .drawing-canvas {
+  -webkit-mask-image: url("../assets/game/表示範囲.png");
+  mask-image: url("../assets/game/表示範囲.png");
+  pointer-events: none;
 }
 
 /* 線画：描画Canvasや筆画像より手前に表示 */
