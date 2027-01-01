@@ -3,12 +3,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const modeSelectScreen = document.getElementById("mode-select-screen");
   const artStyleScreen = document.getElementById("art-style-select-screen");
   const gameScreen = document.getElementById("game-screen");
+  const resultScreen = document.getElementById("result-screen");
 
   if (
     !(homeScreen instanceof HTMLElement) ||
     !(modeSelectScreen instanceof HTMLElement) ||
     !(artStyleScreen instanceof HTMLElement) ||
-    !(gameScreen instanceof HTMLElement)
+    !(gameScreen instanceof HTMLElement) ||
+    !(resultScreen instanceof HTMLElement)
   ) {
     throw new Error("All ColorBattle screens must be present");
   }
@@ -288,6 +290,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let gameStartedAt = null;
   let gameTimerInterval = null;
+  let gameEnded = false;
 
   const startGameTimer = () => {
     if (gameStartedAt !== null) return;
@@ -410,9 +413,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
       renderGameTimer(remainingSeconds);
 
-      if (remainingSeconds === 0 && gameTimerInterval !== null) {
-        window.clearInterval(gameTimerInterval);
-        gameTimerInterval = null;
+      if (remainingSeconds === 0 && !gameEnded) {
+        gameEnded = true;
+
+        if (gameTimerInterval !== null) {
+          window.clearInterval(gameTimerInterval);
+          gameTimerInterval = null;
+        }
+
+        gameScreen.hidden = true;
+        resultScreen.hidden = false;
       }
     };
 
