@@ -350,6 +350,60 @@ body {
   z-index: 0;
 }
 
+.game-timer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.game-timer-glyph {
+  position: absolute;
+  overflow: hidden;
+}
+
+.game-timer-glyph img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.game-timer-glyph--tens-minutes {
+  top: 6.358974%;
+  left: 77.192308%;
+  width: 4.346154%;
+  height: 11.897436%;
+}
+
+.game-timer-glyph--minutes {
+  top: 6.358974%;
+  left: 81.858974%;
+  width: 4.346154%;
+  height: 11.876923%;
+}
+
+.game-timer-glyph--colon {
+  top: 8.615385%;
+  left: 86.833333%;
+  width: 1.179487%;
+  height: 7.630769%;
+}
+
+.game-timer-glyph--tens-seconds {
+  top: 6.482051%;
+  left: 88.576923%;
+  width: 4.346154%;
+  height: 11.876923%;
+}
+
+.game-timer-glyph--seconds {
+  top: 6.461538%;
+  left: 93.24359%;
+  width: 4.346154%;
+  height: 11.897436%;
+}
+
 /* 描画用Canvas */
 .drawing-canvas {
   position: absolute;
