@@ -357,9 +357,25 @@ body {
   pointer-events: none;
 }
 
+.game-timer-position-guides,
+.game-timer-position-guides img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.game-timer-position-guides img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .game-timer-glyph {
   position: absolute;
   overflow: hidden;
+  z-index: 1;
 }
 
 .game-timer-glyph img {

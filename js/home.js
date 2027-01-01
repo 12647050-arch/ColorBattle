@@ -3,14 +3,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const modeSelectScreen = document.getElementById("mode-select-screen");
   const artStyleScreen = document.getElementById("art-style-select-screen");
   const gameScreen = document.getElementById("game-screen");
-  const gameTimer = document.getElementById("game-timer");
 
   if (
     !(homeScreen instanceof HTMLElement) ||
     !(modeSelectScreen instanceof HTMLElement) ||
     !(artStyleScreen instanceof HTMLElement) ||
-    !(gameScreen instanceof HTMLElement) ||
-    !(gameTimer instanceof HTMLElement)
+    !(gameScreen instanceof HTMLElement)
   ) {
     throw new Error("All ColorBattle screens must be present");
   }
@@ -288,135 +286,144 @@ document.addEventListener("DOMContentLoaded", () => {
     throw new Error("Could not create the drawing canvas context");
   }
 
-  const timerDigitPaths = {
-    0: "./assets/game/0.png",
-    1: "./assets/game/１.png",
-    2: "./assets/game/２.png",
-    3: "./assets/game/３.png",
-    4: "./assets/game/４.png",
-    5: "./assets/game/５.png",
-    6: "./assets/game/６.png",
-    7: "./assets/game/７.png",
-    8: "./assets/game/８.png",
-    9: "./assets/game/9.png",
-  };
-  const timerDigitBounds = {
-    0: { x: 7274, y: 316, width: 338, height: 579 },
-    1: { x: 7274, y: 316, width: 338, height: 579 },
-    2: { x: 7273, y: 315, width: 339, height: 580 },
-    3: { x: 7274, y: 316, width: 338, height: 579 },
-    4: { x: 7273, y: 315, width: 339, height: 580 },
-    5: { x: 7274, y: 316, width: 338, height: 579 },
-    6: { x: 7274, y: 316, width: 338, height: 579 },
-    7: { x: 7273, y: 315, width: 339, height: 580 },
-    8: { x: 7274, y: 316, width: 338, height: 579 },
-    9: { x: 7274, y: 316, width: 338, height: 579 },
-  };
-  const timerColonImage = gameTimer.querySelector(
-    ".game-timer-glyph--colon img",
-  );
-
-  if (!(timerColonImage instanceof HTMLImageElement)) {
-    throw new Error("The game timer must have a colon image");
-  }
-
-  const timerDigitSlots = [
-    ...gameTimer.querySelectorAll("[data-timer-digit]"),
-  ].map((image) => {
-    const place = image.dataset.timerDigit;
-
-    if (
-      !(image instanceof HTMLImageElement) ||
-      !["tens-minutes", "minutes", "tens-seconds", "seconds"].includes(
-        place,
-      )
-    ) {
-      throw new Error("Each timer digit must have a valid place and image");
-    }
-
-    return { place, image };
-  });
-
-  if (timerDigitSlots.length !== 4) {
-    throw new Error("The game timer must have four digit positions");
-  }
-
-  const configureTimerGlyph = (image, path, bounds) => {
-    image.src = new URL(path, document.baseURI).href;
-    image.style.width = `${(7800 / bounds.width) * 100}%`;
-    image.style.height = `${(4875 / bounds.height) * 100}%`;
-    image.style.left = `${(-bounds.x / bounds.width) * 100}%`;
-    image.style.top = `${(-bounds.y / bounds.height) * 100}%`;
-  };
-
-  const configureTimerDigit = (image, digit) => {
-    configureTimerGlyph(image, timerDigitPaths[digit], timerDigitBounds[digit]);
-    image.dataset.digit = String(digit);
-  };
-
-  configureTimerGlyph(timerColonImage, "./assets/game/：.png", {
-    x: 6773,
-    y: 420,
-    width: 92,
-    height: 372,
-  });
-
-  const renderGameTimer = (remainingSeconds) => {
-    const minutes = Math.floor(remainingSeconds / 60);
-    const seconds = remainingSeconds % 60;
-    const digits = {
-      "tens-minutes": Math.floor(minutes / 10),
-      minutes: minutes % 10,
-      "tens-seconds": Math.floor(seconds / 10),
-      seconds: seconds % 10,
-    };
-
-    for (const { place, image } of timerDigitSlots) {
-      const digit = digits[place];
-
-      if (image.dataset.digit !== String(digit)) {
-        configureTimerDigit(image, digit);
-      }
-    }
-
-    gameTimer.setAttribute(
-      "aria-label",
-      `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`,
-    );
-  };
-
-  const gameDurationMilliseconds = 5 * 60 * 1000;
   let gameStartedAt = null;
   let gameTimerInterval = null;
 
-  const updateGameTimer = () => {
-    const elapsed = performance.now() - gameStartedAt;
-    const remainingSeconds = Math.max(
-      0,
-      Math.ceil((gameDurationMilliseconds - elapsed) / 1000),
-    );
-
-    renderGameTimer(remainingSeconds);
-
-    if (remainingSeconds === 0 && gameTimerInterval !== null) {
-      window.clearInterval(gameTimerInterval);
-      gameTimerInterval = null;
-    }
-  };
-
   const startGameTimer = () => {
     if (gameStartedAt !== null) return;
+
+    const gameTimer = document.getElementById("game-timer");
+
+    if (!(gameTimer instanceof HTMLElement)) {
+      throw new Error("The game timer must be present");
+    }
+
+    const timerDigitPaths = {
+      0: "./assets/game/0.png",
+      1: "./assets/game/１.png",
+      2: "./assets/game/２.png",
+      3: "./assets/game/３.png",
+      4: "./assets/game/４.png",
+      5: "./assets/game/５.png",
+      6: "./assets/game/６.png",
+      7: "./assets/game/７.png",
+      8: "./assets/game/８.png",
+      9: "./assets/game/9.png",
+    };
+    const timerDigitBounds = {
+      0: { x: 7274, y: 316, width: 338, height: 579 },
+      1: { x: 7274, y: 316, width: 338, height: 579 },
+      2: { x: 7273, y: 315, width: 339, height: 580 },
+      3: { x: 7274, y: 316, width: 338, height: 579 },
+      4: { x: 7273, y: 315, width: 339, height: 580 },
+      5: { x: 7274, y: 316, width: 338, height: 579 },
+      6: { x: 7274, y: 316, width: 338, height: 579 },
+      7: { x: 7273, y: 315, width: 339, height: 580 },
+      8: { x: 7274, y: 316, width: 338, height: 579 },
+      9: { x: 7274, y: 316, width: 338, height: 579 },
+    };
+    const timerColonImage = gameTimer.querySelector(
+      ".game-timer-glyph--colon img",
+    );
+
+    if (!(timerColonImage instanceof HTMLImageElement)) {
+      throw new Error("The game timer must have a colon image");
+    }
+
+    const timerDigitSlots = [
+      ...gameTimer.querySelectorAll("[data-timer-digit]"),
+    ].map((image) => {
+      const place = image.dataset.timerDigit;
+
+      if (
+        !(image instanceof HTMLImageElement) ||
+        !["tens-minutes", "minutes", "tens-seconds", "seconds"].includes(
+          place,
+        )
+      ) {
+        throw new Error("Each timer digit must have a valid place and image");
+      }
+
+      return { place, image };
+    });
+
+    if (timerDigitSlots.length !== 4) {
+      throw new Error("The game timer must have four digit positions");
+    }
+
+    const configureTimerGlyph = (image, path, bounds) => {
+      image.src = new URL(path, document.baseURI).href;
+      image.style.width = `${(7800 / bounds.width) * 100}%`;
+      image.style.height = `${(4875 / bounds.height) * 100}%`;
+      image.style.left = `${(-bounds.x / bounds.width) * 100}%`;
+      image.style.top = `${(-bounds.y / bounds.height) * 100}%`;
+    };
+
+    const configureTimerDigit = (image, digit) => {
+      configureTimerGlyph(
+        image,
+        timerDigitPaths[digit],
+        timerDigitBounds[digit],
+      );
+      image.dataset.digit = String(digit);
+    };
+
+    configureTimerGlyph(timerColonImage, "./assets/game/：.png", {
+      x: 6773,
+      y: 420,
+      width: 92,
+      height: 372,
+    });
+
+    const renderGameTimer = (remainingSeconds) => {
+      const minutes = Math.floor(remainingSeconds / 60);
+      const seconds = remainingSeconds % 60;
+      const digits = {
+        "tens-minutes": Math.floor(minutes / 10),
+        minutes: minutes % 10,
+        "tens-seconds": Math.floor(seconds / 10),
+        seconds: seconds % 10,
+      };
+
+      for (const { place, image } of timerDigitSlots) {
+        const digit = digits[place];
+
+        if (image.dataset.digit !== String(digit)) {
+          configureTimerDigit(image, digit);
+        }
+      }
+
+      gameTimer.setAttribute(
+        "aria-label",
+        `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`,
+      );
+    };
+
+    const gameDurationMilliseconds = 5 * 60 * 1000;
+
+    const updateGameTimer = () => {
+      const elapsed = performance.now() - gameStartedAt;
+      const remainingSeconds = Math.max(
+        0,
+        Math.ceil((gameDurationMilliseconds - elapsed) / 1000),
+      );
+
+      renderGameTimer(remainingSeconds);
+
+      if (remainingSeconds === 0 && gameTimerInterval !== null) {
+        window.clearInterval(gameTimerInterval);
+        gameTimerInterval = null;
+      }
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) updateGameTimer();
+    });
 
     gameStartedAt = performance.now();
     updateGameTimer();
     gameTimerInterval = window.setInterval(updateGameTimer, 250);
   };
-
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && gameStartedAt !== null) updateGameTimer();
-  });
-
-  renderGameTimer(300);
 
   // 筆の太さ（Canvas内部の7800px幅を基準に設定）
   const brushWidths = {
