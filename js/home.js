@@ -290,6 +290,61 @@ document.addEventListener("DOMContentLoaded", () => {
     throw new Error("Could not create the drawing canvas context");
   }
 
+  const resultArtworkCanvas = resultOverlay.querySelector(
+    ".result-artwork-canvas",
+  );
+
+  if (!(resultArtworkCanvas instanceof HTMLCanvasElement)) {
+    throw new Error("The result artwork canvas must be present");
+  }
+
+  const resultArtworkContext = resultArtworkCanvas.getContext("2d");
+
+  if (!resultArtworkContext) {
+    throw new Error("Could not create the result artwork canvas context");
+  }
+
+  const renderResultArtwork = () => {
+    const sourceBounds = {
+      x: 1952,
+      y: 1169,
+      width: 3712,
+      height: 2787,
+    };
+    const targetBounds = {
+      x: 347,
+      y: 1381,
+      width: 2535,
+      height: 1903,
+    };
+    const scale = Math.min(
+      targetBounds.width / sourceBounds.width,
+      targetBounds.height / sourceBounds.height,
+    );
+    const width = sourceBounds.width * scale;
+    const height = sourceBounds.height * scale;
+    const x = targetBounds.x + (targetBounds.width - width) / 2;
+    const y = targetBounds.y + (targetBounds.height - height) / 2;
+
+    resultArtworkContext.clearRect(
+      0,
+      0,
+      resultArtworkCanvas.width,
+      resultArtworkCanvas.height,
+    );
+    resultArtworkContext.drawImage(
+      drawingCanvas,
+      sourceBounds.x,
+      sourceBounds.y,
+      sourceBounds.width,
+      sourceBounds.height,
+      x,
+      y,
+      width,
+      height,
+    );
+  };
+
   let gameStartedAt = null;
   let gameTimerInterval = null;
   let gameEnded = false;
@@ -423,7 +478,7 @@ document.addEventListener("DOMContentLoaded", () => {
           gameTimerInterval = null;
         }
 
-        resultOverlay.append(drawingCanvas);
+        renderResultArtwork();
         gameScreen.hidden = true;
         resultScreen.hidden = false;
       }
