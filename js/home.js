@@ -290,6 +290,18 @@ document.addEventListener("DOMContentLoaded", () => {
     throw new Error("Could not create the drawing canvas context");
   }
 
+  const cpuDrawingCanvas = gameScreen.querySelector("#cpu-drawing-canvas");
+
+  if (!(cpuDrawingCanvas instanceof HTMLCanvasElement)) {
+    throw new Error("The CPU drawing canvas must be present");
+  }
+
+  const cpuDrawingContext = cpuDrawingCanvas.getContext("2d");
+
+  if (!cpuDrawingContext) {
+    throw new Error("Could not create the CPU drawing canvas context");
+  }
+
   const resultArtworkCanvas = resultOverlay.querySelector(
     ".result-artwork-canvas",
   );
@@ -303,6 +315,404 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!resultArtworkContext) {
     throw new Error("Could not create the result artwork canvas context");
   }
+
+  const resultCpuArtworkCanvas = resultOverlay.querySelector(
+    ".result-cpu-artwork-canvas",
+  );
+
+  if (!(resultCpuArtworkCanvas instanceof HTMLCanvasElement)) {
+    throw new Error("The result CPU artwork canvas must be present");
+  }
+
+  const resultCpuArtworkContext = resultCpuArtworkCanvas.getContext("2d");
+
+  if (!resultCpuArtworkContext) {
+    throw new Error("Could not create the result CPU artwork canvas context");
+  }
+
+  const playerDrawingBounds = {
+    x: 1952,
+    y: 1169,
+    width: 3712,
+    height: 2787,
+  };
+  const cpuDrawingBounds = {
+    x: 6141,
+    y: 2970,
+    width: 1493,
+    height: 1121,
+  };
+  const cpuResultBounds = {
+    x: 4283,
+    y: 1424,
+    width: 2535,
+    height: 1903,
+  };
+  const gameDurationMilliseconds = 3 * 60 * 1000;
+  const cpuScale = Math.min(
+    cpuDrawingBounds.width / playerDrawingBounds.width,
+    cpuDrawingBounds.height / playerDrawingBounds.height,
+  );
+  const cpuArtworkWidth = playerDrawingBounds.width * cpuScale;
+  const cpuArtworkHeight = playerDrawingBounds.height * cpuScale;
+  const cpuArtworkX = (cpuDrawingBounds.width - cpuArtworkWidth) / 2;
+  const cpuArtworkY = (cpuDrawingBounds.height - cpuArtworkHeight) / 2;
+  let cpuStrokes = [];
+  let cpuStrokeWeights = [];
+  let cpuTotalStrokeWeight = 0;
+  let cpuStartedAt = null;
+  let cpuAnimationFrame = null;
+  let cpuCompletedStrokeCount = 0;
+
+  const loadCpuImage = async (path) => {
+    const image = new Image();
+    image.src = new URL(path, document.baseURI).href;
+    await image.decode();
+
+    if (
+      image.naturalWidth !== drawingCanvas.width ||
+      image.naturalHeight !== drawingCanvas.height
+    ) {
+      throw new Error(
+        `CPU image dimensions do not match the game canvas: ${path}`,
+      );
+    }
+
+    return image;
+  };
+
+  const shuffleCpuStrokes = (strokes) => {
+    for (let index = strokes.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [strokes[index], strokes[swapIndex]] = [
+        strokes[swapIndex],
+        strokes[index],
+      ];
+    }
+  };
+
+  const prepareCpuOpponent = async () => {
+    const cpuRangeImage = await loadCpuImage(
+      "./assets/game/描画範囲_cpu.png",
+    );
+    const width = cpuDrawingBounds.width;
+    const height = cpuDrawingBounds.height;
+    const pixelCount = width * height;
+    const planningCanvas = document.createElement("canvas");
+    planningCanvas.width = width;
+    planningCanvas.height = height;
+    const planningContext = planningCanvas.getContext("2d", {
+      willReadFrequently: true,
+    });
+    const rangeCanvas = document.createElement("canvas");
+    rangeCanvas.width = width;
+    rangeCanvas.height = height;
+    const rangeContext = rangeCanvas.getContext("2d", {
+      willReadFrequently: true,
+    });
+
+    if (!planningContext || !rangeContext) {
+      throw new Error("Could not create CPU planning canvas contexts");
+    }
+
+    rangeContext.drawImage(
+      cpuRangeImage,
+      cpuDrawingBounds.x,
+      cpuDrawingBounds.y,
+      width,
+      height,
+      0,
+      0,
+      width,
+      height,
+    );
+    const rangePixels = rangeContext.getImageData(0, 0, width, height).data;
+    const targetColors = new Uint8Array(pixelCount);
+    const strongestCoverage = new Uint8Array(pixelCount);
+    const destinationBounds = {
+      x: cpuArtworkX,
+      y: cpuArtworkY,
+      width: cpuArtworkWidth,
+      height: cpuArtworkHeight,
+    };
+
+    for (
+      let colorIndex = 0;
+      colorIndex < answerMaskPaths.length;
+      colorIndex += 1
+    ) {
+      const answerImage = await loadCpuImage(answerMaskPaths[colorIndex]);
+      planningContext.clearRect(0, 0, width, height);
+      planningContext.drawImage(
+        answerImage,
+        playerDrawingBounds.x,
+        playerDrawingBounds.y,
+        playerDrawingBounds.width,
+        playerDrawingBounds.height,
+        destinationBounds.x,
+        destinationBounds.y,
+        destinationBounds.width,
+        destinationBounds.height,
+      );
+      const answerPixels = planningContext.getImageData(
+        0,
+        0,
+        width,
+        height,
+      ).data;
+
+      for (let pixel = 0; pixel < pixelCount; pixel += 1) {
+        const offset = pixel * 4;
+        const coverage = answerPixels[offset + 3];
+
+        if (
+          coverage === 0 ||
+          coverage <= strongestCoverage[pixel] ||
+          rangePixels[offset + 3] === 0
+        ) {
+          continue;
+        }
+
+        const rgb =
+          (answerPixels[offset] << 16) |
+          (answerPixels[offset + 1] << 8) |
+          answerPixels[offset + 2];
+        targetColors[pixel] =
+          colorByRgb.get(rgb) ??
+          findClosestDrawingColor(
+            answerPixels[offset],
+            answerPixels[offset + 1],
+            answerPixels[offset + 2],
+          );
+        strongestCoverage[pixel] = coverage;
+      }
+    }
+
+    const candidates = [];
+    const rowSpacing = Math.round(brushWidths.medium * cpuScale * 0.45);
+
+    for (let y = Math.floor(rowSpacing / 2); y < height; y += rowSpacing) {
+      let x = 0;
+
+      while (x < width) {
+        const color = targetColors[y * width + x];
+
+        if (color === 0) {
+          x += 1;
+          continue;
+        }
+
+        const runStart = x;
+
+        while (x < width && targetColors[y * width + x] === color) {
+          x += 1;
+        }
+
+        const runEnd = x;
+        let strokeStart = runStart;
+
+        while (strokeStart < runEnd) {
+          const strokeEnd = Math.min(
+            runEnd,
+            strokeStart + 45 + Math.random() * 80,
+          );
+          const strokeLength = strokeEnd - strokeStart;
+
+          if (strokeLength >= 8) {
+            const middleX =
+              strokeStart + strokeLength * (0.35 + Math.random() * 0.3);
+            const startY = y + (Math.random() - 0.5) * 4;
+            const middleY = y + (Math.random() - 0.5) * 6;
+            const endY = y + (Math.random() - 0.5) * 4;
+            const points = [
+              { x: strokeStart, y: startY },
+              { x: middleX, y: middleY },
+              { x: strokeEnd, y: endY },
+            ];
+            const firstSegment = Math.hypot(
+              points[1].x - points[0].x,
+              points[1].y - points[0].y,
+            );
+            const secondSegment = Math.hypot(
+              points[2].x - points[1].x,
+              points[2].y - points[1].y,
+            );
+
+            candidates.push({
+              color,
+              points,
+              length: firstSegment + secondSegment,
+            });
+          }
+
+          strokeStart = strokeEnd + Math.floor(Math.random() * 4);
+        }
+      }
+    }
+
+    if (candidates.length === 0) {
+      throw new Error("The CPU answer masks contain no drawable strokes");
+    }
+
+    shuffleCpuStrokes(candidates);
+    const totalCandidateLength = candidates.reduce(
+      (total, stroke) => total + stroke.length,
+      0,
+    );
+    const plannedLength = totalCandidateLength * 0.89;
+    let selectedLength = 0;
+    let wrongColorLength = 0;
+    cpuStrokes = [];
+
+    for (const candidate of candidates) {
+      if (selectedLength >= plannedLength) break;
+
+      const stroke = { ...candidate };
+
+      if (wrongColorLength < plannedLength * 0.02) {
+        stroke.color = (stroke.color % 4) + 1;
+        wrongColorLength += stroke.length;
+      }
+
+      const brushChoice = Math.random();
+      stroke.width =
+        brushChoice < 0.68
+          ? brushWidths.thin * cpuScale
+          : brushChoice < 0.94
+            ? brushWidths.medium * cpuScale
+            : brushWidths.thick * cpuScale;
+      stroke.weight = stroke.length + 35 + Math.random() * 75;
+      cpuStrokes.push(stroke);
+      selectedLength += stroke.length;
+    }
+
+    cpuStrokeWeights = [];
+    cpuTotalStrokeWeight = 0;
+    cpuCompletedStrokeCount = 0;
+
+    for (const stroke of cpuStrokes) {
+      cpuStrokeWeights.push(cpuTotalStrokeWeight);
+      cpuTotalStrokeWeight += stroke.weight;
+    }
+  };
+
+  const drawCpuStrokeProgress = (stroke, progress) => {
+    const distance = stroke.length * progress;
+    let remainingDistance = distance;
+    const firstPoint = stroke.points[0];
+
+    cpuDrawingContext.strokeStyle = drawingColors[stroke.color];
+    cpuDrawingContext.fillStyle = drawingColors[stroke.color];
+    cpuDrawingContext.lineWidth = stroke.width;
+    cpuDrawingContext.lineCap = "round";
+    cpuDrawingContext.lineJoin = "round";
+    cpuDrawingContext.beginPath();
+    cpuDrawingContext.moveTo(firstPoint.x, firstPoint.y);
+
+    if (progress > 0) {
+      cpuDrawingContext.beginPath();
+      cpuDrawingContext.arc(
+        firstPoint.x,
+        firstPoint.y,
+        stroke.width / 2,
+        0,
+        Math.PI * 2,
+      );
+      cpuDrawingContext.fill();
+      cpuDrawingContext.beginPath();
+      cpuDrawingContext.moveTo(firstPoint.x, firstPoint.y);
+    }
+
+    for (let index = 1; index < stroke.points.length; index += 1) {
+      const previous = stroke.points[index - 1];
+      const point = stroke.points[index];
+      const segmentLength = Math.hypot(
+        point.x - previous.x,
+        point.y - previous.y,
+      );
+
+      if (remainingDistance >= segmentLength) {
+        cpuDrawingContext.lineTo(point.x, point.y);
+        remainingDistance -= segmentLength;
+      } else {
+        const fraction = remainingDistance / segmentLength;
+        cpuDrawingContext.lineTo(
+          previous.x + (point.x - previous.x) * fraction,
+          previous.y + (point.y - previous.y) * fraction,
+        );
+        break;
+      }
+    }
+
+    if (progress > 0) cpuDrawingContext.stroke();
+  };
+
+  const renderCpuFrame = (now) => {
+    if (cpuStartedAt === null || gameEnded) return;
+
+    const elapsed = Math.min(now - cpuStartedAt, gameDurationMilliseconds);
+    const targetWeight =
+      (elapsed / gameDurationMilliseconds) * cpuTotalStrokeWeight;
+
+    while (cpuCompletedStrokeCount < cpuStrokes.length) {
+      const index = cpuCompletedStrokeCount;
+      const strokeEndWeight =
+        cpuStrokeWeights[index] + cpuStrokes[index].weight;
+
+      if (targetWeight < strokeEndWeight) {
+        break;
+      }
+
+      drawCpuStrokeProgress(cpuStrokes[index], 1);
+      cpuCompletedStrokeCount += 1;
+    }
+
+    if (cpuCompletedStrokeCount < cpuStrokes.length) {
+      const strokeIndex = cpuCompletedStrokeCount;
+      const stroke = cpuStrokes[strokeIndex];
+      const progress = Math.min(
+        1,
+        Math.max(
+          0,
+          (targetWeight - cpuStrokeWeights[strokeIndex]) / stroke.weight,
+        ),
+      );
+      drawCpuStrokeProgress(stroke, progress);
+    }
+
+    if (elapsed < gameDurationMilliseconds) {
+      cpuAnimationFrame = window.requestAnimationFrame(renderCpuFrame);
+    } else {
+      cpuAnimationFrame = null;
+    }
+  };
+
+  const startCpuOpponent = (startedAt) => {
+    cpuDrawingContext.clearRect(
+      0,
+      0,
+      cpuDrawingCanvas.width,
+      cpuDrawingCanvas.height,
+    );
+    resultCpuArtworkContext.clearRect(
+      0,
+      0,
+      resultCpuArtworkCanvas.width,
+      resultCpuArtworkCanvas.height,
+    );
+    cpuStartedAt = startedAt;
+    cpuCompletedStrokeCount = 0;
+    cpuAnimationFrame = window.requestAnimationFrame(renderCpuFrame);
+  };
+
+  const stopCpuOpponent = () => {
+    if (cpuAnimationFrame !== null) {
+      window.cancelAnimationFrame(cpuAnimationFrame);
+      cpuAnimationFrame = null;
+    }
+
+    cpuStartedAt = null;
+  };
 
   const renderResultArtwork = () => {
     const sourceBounds = {
@@ -338,6 +748,35 @@ document.addEventListener("DOMContentLoaded", () => {
       sourceBounds.y,
       sourceBounds.width,
       sourceBounds.height,
+      x,
+      y,
+      width,
+      height,
+    );
+  };
+
+  const renderCpuResultArtwork = () => {
+    const scale = Math.min(
+      cpuResultBounds.width / cpuDrawingBounds.width,
+      cpuResultBounds.height / cpuDrawingBounds.height,
+    );
+    const width = cpuDrawingBounds.width * scale;
+    const height = cpuDrawingBounds.height * scale;
+    const x = (cpuResultBounds.width - width) / 2;
+    const y = (cpuResultBounds.height - height) / 2;
+
+    resultCpuArtworkContext.clearRect(
+      0,
+      0,
+      resultCpuArtworkCanvas.width,
+      resultCpuArtworkCanvas.height,
+    );
+    resultCpuArtworkContext.drawImage(
+      cpuDrawingCanvas,
+      0,
+      0,
+      cpuDrawingBounds.width,
+      cpuDrawingBounds.height,
       x,
       y,
       width,
@@ -459,8 +898,6 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     };
 
-    const gameDurationMilliseconds = 3 * 60 * 1000;
-
     const updateGameTimer = () => {
       const elapsed = performance.now() - gameStartedAt;
       const remainingSeconds = Math.max(
@@ -471,6 +908,7 @@ document.addEventListener("DOMContentLoaded", () => {
       renderGameTimer(remainingSeconds);
 
       if (remainingSeconds === 0 && !gameEnded) {
+        renderCpuFrame(performance.now());
         gameEnded = true;
 
         if (gameTimerInterval !== null) {
@@ -478,7 +916,9 @@ document.addEventListener("DOMContentLoaded", () => {
           gameTimerInterval = null;
         }
 
+        stopCpuOpponent();
         renderResultArtwork();
+        renderCpuResultArtwork();
         gameScreen.hidden = true;
         resultScreen.hidden = false;
       }
@@ -489,6 +929,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     gameStartedAt = performance.now();
+    startCpuOpponent(gameStartedAt);
     updateGameTimer();
     gameTimerInterval = window.setInterval(updateGameTimer, 250);
   };
@@ -813,9 +1254,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     startAnimation.addEventListener(
       "finish",
-      () => {
+      async () => {
         if (artStyleScreen.hidden || selectedStyle !== "japanese") return;
 
+        await prepareCpuOpponent();
         resetSelectedColor();
         resetSelectedBrush();
         resetDrawingState();

@@ -368,6 +368,24 @@ body {
   pointer-events: none;
 }
 
+.result-cpu-artwork-canvas {
+  position: absolute;
+  top: 29.2103%;
+  left: 54.91%;
+  display: block;
+  width: 32.5%;
+  height: 39.0359%;
+  -webkit-mask-image: url("../assets/game/表示範囲_cpu.png");
+  mask-image: url("../assets/game/表示範囲_cpu.png");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 81.3305% 47.9139%;
+  mask-position: 81.3305% 47.9139%;
+  -webkit-mask-size: 307.6923% 256.1745%;
+  mask-size: 307.6923% 256.1745%;
+  pointer-events: none;
+}
+
 .game-screen {
   position: fixed;
   inset: 0;
@@ -491,6 +509,25 @@ body {
 
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
+}
+
+.cpu-drawing-canvas {
+  position: absolute;
+  top: 60.9231%;
+  left: 78.7308%;
+  z-index: 2;
+  display: block;
+  width: 19.141%;
+  height: 22.9949%;
+  pointer-events: none;
+  -webkit-mask-image: url("../assets/game/描画範囲_cpu.png");
+  mask-image: url("../assets/game/描画範囲_cpu.png");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 97.3697% 79.1145%;
+  mask-position: 97.3697% 79.1145%;
+  -webkit-mask-size: 522.438% 434.88%;
+  mask-size: 522.438% 434.88%;
 }
 
 /* 線画：描画Canvasや筆画像より手前に表示 */
