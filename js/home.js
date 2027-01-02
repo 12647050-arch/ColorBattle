@@ -381,14 +381,66 @@ document.addEventListener("DOMContentLoaded", () => {
     return image;
   };
 
-  const shuffleCpuStrokes = (strokes) => {
-    for (let index = strokes.length - 1; index > 0; index -= 1) {
-      const swapIndex = Math.floor(Math.random() * (index + 1));
-      [strokes[index], strokes[swapIndex]] = [
-        strokes[swapIndex],
-        strokes[index],
-      ];
+  const createCpuStroke = (color, startX, endX, y, phase) => {
+    const distanceX = endX - startX;
+    const drift = (Math.random() - 0.5) * Math.min(18, Math.abs(distanceX) * 0.045);
+    const baseY = y + (Math.random() - 0.5) * 6;
+    const points = [
+      { x: startX, y: baseY },
+      {
+        x: startX + distanceX * 0.32,
+        y: baseY + drift * 0.32 + (Math.random() - 0.5) * 3,
+      },
+      {
+        x: startX + distanceX * 0.68,
+        y: baseY + drift * 0.68 + (Math.random() - 0.5) * 3,
+      },
+      { x: endX, y: baseY + drift },
+    ];
+    let length = 0;
+
+    for (let index = 1; index < points.length; index += 1) {
+      length += Math.hypot(
+        points[index].x - points[index - 1].x,
+        points[index].y - points[index - 1].y,
+      );
     }
+
+    const brushChoice = Math.random();
+    let width;
+
+    if (phase === "base") {
+      width =
+        length > 340
+          ? brushChoice < 0.22
+            ? brushWidths.thick * cpuScale
+            : brushWidths.medium * cpuScale
+          : brushWidths.medium * cpuScale;
+    } else if (phase === "fill") {
+      width =
+        brushChoice < 0.05
+          ? brushWidths.thick * cpuScale
+          : brushChoice < 0.35
+            ? brushWidths.medium * cpuScale
+            : brushWidths.thin * cpuScale;
+    } else {
+      width =
+        brushChoice < 0.88
+          ? brushWidths.thin * cpuScale
+          : brushWidths.medium * cpuScale;
+    }
+
+    return {
+      color,
+      points,
+      length,
+      width,
+      phase,
+      speed: 0.72 + Math.random() * 0.62,
+      movementWeight: 25 + Math.random() * 85,
+      restWeight:
+        Math.random() < 0.14 ? 110 + Math.random() * 240 : 0,
+    };
   };
 
   const prepareCpuOpponent = async () => {
@@ -488,102 +540,168 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const candidates = [];
-    const rowSpacing = Math.round(brushWidths.medium * cpuScale * 0.45);
+    const colorAreas = [0, 0, 0, 0, 0];
 
-    for (let y = Math.floor(rowSpacing / 2); y < height; y += rowSpacing) {
-      let x = 0;
+    for (const color of targetColors) {
+      if (color > 0) colorAreas[color] += 1;
+    }
 
-      while (x < width) {
-        const color = targetColors[y * width + x];
+    const colorOrder = [1, 2, 3, 4].sort(
+      (first, second) => colorAreas[second] - colorAreas[first],
+    );
+    const generatePass = ({
+      phase,
+      rowSpacing,
+      rowOffset,
+      minimumRunLength,
+      maximumRunLength,
+      minimumStrokeLength,
+      minimumChunkLength,
+      maximumChunkLength,
+    }) => {
+      const strokes = [];
+      const passReverse = Math.random() < 0.5;
 
-        if (color === 0) {
-          x += 1;
-          continue;
-        }
+      for (const color of colorOrder) {
+        for (let y = rowOffset; y < height; y += rowSpacing) {
+          const runs = [];
+          let x = 0;
 
-        const runStart = x;
+          while (x < width) {
+            if (targetColors[y * width + x] !== color) {
+              x += 1;
+              continue;
+            }
 
-        while (x < width && targetColors[y * width + x] === color) {
-          x += 1;
-        }
+            const runStart = x;
 
-        const runEnd = x;
-        let strokeStart = runStart;
+            while (x < width && targetColors[y * width + x] === color) {
+              x += 1;
+            }
 
-        while (strokeStart < runEnd) {
-          const strokeEnd = Math.min(
-            runEnd,
-            strokeStart + 45 + Math.random() * 80,
-          );
-          const strokeLength = strokeEnd - strokeStart;
+            const runEnd = x;
+            const runLength = runEnd - runStart;
 
-          if (strokeLength >= 8) {
-            const middleX =
-              strokeStart + strokeLength * (0.35 + Math.random() * 0.3);
-            const startY = y + (Math.random() - 0.5) * 4;
-            const middleY = y + (Math.random() - 0.5) * 6;
-            const endY = y + (Math.random() - 0.5) * 4;
-            const points = [
-              { x: strokeStart, y: startY },
-              { x: middleX, y: middleY },
-              { x: strokeEnd, y: endY },
-            ];
-            const firstSegment = Math.hypot(
-              points[1].x - points[0].x,
-              points[1].y - points[0].y,
-            );
-            const secondSegment = Math.hypot(
-              points[2].x - points[1].x,
-              points[2].y - points[1].y,
-            );
-
-            candidates.push({
-              color,
-              points,
-              length: firstSegment + secondSegment,
-            });
+            if (
+              runLength >= minimumRunLength &&
+              runLength <= maximumRunLength
+            ) {
+              runs.push({ start: runStart, end: runEnd });
+            }
           }
 
-          strokeStart = strokeEnd + Math.floor(Math.random() * 4);
+          const reverse =
+            passReverse !== (Math.random() < 0.12);
+          if (reverse) runs.reverse();
+
+          for (const run of runs) {
+            let cursor = reverse ? run.end : run.start;
+            const runEnd = reverse ? run.start : run.end;
+
+            while (Math.abs(runEnd - cursor) >= minimumStrokeLength) {
+              const remaining = Math.abs(runEnd - cursor);
+              let strokeLength = Math.min(
+                remaining,
+                minimumChunkLength +
+                  Math.random() *
+                    (maximumChunkLength - minimumChunkLength),
+              );
+
+              if (
+                remaining - strokeLength > 0 &&
+                remaining - strokeLength < minimumChunkLength * 0.65
+              ) {
+                strokeLength = remaining;
+              }
+
+              const nextX = cursor + Math.sign(runEnd - cursor) * strokeLength;
+              strokes.push(
+                createCpuStroke(color, cursor, nextX, y, phase),
+              );
+              cursor =
+                nextX +
+                Math.sign(runEnd - cursor) * (Math.random() * 5);
+            }
+          }
         }
       }
-    }
+
+      return strokes;
+    };
+
+    const broadSpacing = Math.round(brushWidths.thick * cpuScale * 0.72);
+    const fillSpacing = Math.round(brushWidths.medium * cpuScale * 0.84);
+    const detailSpacing = Math.round(brushWidths.medium * cpuScale * 0.58);
+    const broadOffset = Math.floor(Math.random() * broadSpacing);
+    const candidates = [
+      ...generatePass({
+        phase: "base",
+        rowSpacing: broadSpacing,
+        rowOffset: broadOffset,
+        minimumRunLength: 120,
+        maximumRunLength: width,
+        minimumStrokeLength: 80,
+        minimumChunkLength: 250,
+        maximumChunkLength: 440,
+      }),
+      ...generatePass({
+        phase: "fill",
+        rowSpacing: fillSpacing,
+        rowOffset: (broadOffset + Math.floor(broadSpacing / 2)) % fillSpacing,
+        minimumRunLength: 44,
+        maximumRunLength: width,
+        minimumStrokeLength: 36,
+        minimumChunkLength: 140,
+        maximumChunkLength: 290,
+      }),
+      ...generatePass({
+        phase: "detail",
+        rowSpacing: detailSpacing,
+        rowOffset: Math.floor(detailSpacing / 2),
+        minimumRunLength: 12,
+        maximumRunLength: 170,
+        minimumStrokeLength: 12,
+        minimumChunkLength: 48,
+        maximumChunkLength: 120,
+      }),
+    ];
 
     if (candidates.length === 0) {
       throw new Error("The CPU answer masks contain no drawable strokes");
     }
 
-    shuffleCpuStrokes(candidates);
     const totalCandidateLength = candidates.reduce(
       (total, stroke) => total + stroke.length,
       0,
     );
-    const plannedLength = totalCandidateLength * 0.89;
-    let selectedLength = 0;
+    const selectedStrokes = candidates.filter(
+      () => Math.random() < 0.97,
+    );
+    const selectedLength = selectedStrokes.reduce(
+      (total, stroke) => total + stroke.length,
+      0,
+    );
+    const plannedLength = Math.min(
+      selectedLength,
+      totalCandidateLength * 0.97,
+    );
     let wrongColorLength = 0;
-    cpuStrokes = [];
+    cpuStrokes = selectedStrokes;
+    const colorErrorOrder = [...cpuStrokes];
 
-    for (const candidate of candidates) {
-      if (selectedLength >= plannedLength) break;
+    for (let index = colorErrorOrder.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [colorErrorOrder[index], colorErrorOrder[swapIndex]] = [
+        colorErrorOrder[swapIndex],
+        colorErrorOrder[index],
+      ];
+    }
 
-      const stroke = { ...candidate };
+    for (const stroke of colorErrorOrder) {
+      if (wrongColorLength >= plannedLength * 0.006) break;
 
-      if (wrongColorLength < plannedLength * 0.02) {
-        stroke.color = (stroke.color % 4) + 1;
-        wrongColorLength += stroke.length;
-      }
-
-      const brushChoice = Math.random();
-      stroke.width =
-        brushChoice < 0.68
-          ? brushWidths.thin * cpuScale
-          : brushChoice < 0.94
-            ? brushWidths.medium * cpuScale
-            : brushWidths.thick * cpuScale;
-      stroke.weight = stroke.length + 35 + Math.random() * 75;
-      cpuStrokes.push(stroke);
-      selectedLength += stroke.length;
+      stroke.color = (stroke.color % 4) + 1;
+      wrongColorLength += stroke.length;
     }
 
     cpuStrokeWeights = [];
@@ -592,7 +710,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     for (const stroke of cpuStrokes) {
       cpuStrokeWeights.push(cpuTotalStrokeWeight);
-      cpuTotalStrokeWeight += stroke.weight;
+      stroke.durationWeight = stroke.length / stroke.speed;
+      cpuTotalStrokeWeight +=
+        stroke.durationWeight + stroke.movementWeight + stroke.restWeight;
     }
   };
 
@@ -656,28 +776,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
     while (cpuCompletedStrokeCount < cpuStrokes.length) {
       const index = cpuCompletedStrokeCount;
+      const stroke = cpuStrokes[index];
+      const strokeStartWeight = cpuStrokeWeights[index];
       const strokeEndWeight =
-        cpuStrokeWeights[index] + cpuStrokes[index].weight;
+        strokeStartWeight + stroke.durationWeight;
 
-      if (targetWeight < strokeEndWeight) {
+      if (targetWeight < strokeStartWeight) {
         break;
       }
 
-      drawCpuStrokeProgress(cpuStrokes[index], 1);
-      cpuCompletedStrokeCount += 1;
-    }
+      if (targetWeight < strokeEndWeight) {
+        drawCpuStrokeProgress(
+          stroke,
+          (targetWeight - strokeStartWeight) / stroke.durationWeight,
+        );
+        break;
+      }
 
-    if (cpuCompletedStrokeCount < cpuStrokes.length) {
-      const strokeIndex = cpuCompletedStrokeCount;
-      const stroke = cpuStrokes[strokeIndex];
-      const progress = Math.min(
-        1,
-        Math.max(
-          0,
-          (targetWeight - cpuStrokeWeights[strokeIndex]) / stroke.weight,
-        ),
-      );
-      drawCpuStrokeProgress(stroke, progress);
+      if (!stroke.isComplete) {
+        drawCpuStrokeProgress(stroke, 1);
+        stroke.isComplete = true;
+      }
+
+      if (
+        targetWeight <
+        strokeEndWeight + stroke.movementWeight + stroke.restWeight
+      ) {
+        break;
+      }
+
+      cpuCompletedStrokeCount += 1;
     }
 
     if (elapsed < gameDurationMilliseconds) {
