@@ -330,6 +330,20 @@ document.addEventListener("DOMContentLoaded", () => {
     throw new Error("Could not create the result CPU artwork canvas context");
   }
 
+  const resultScoreCanvas = resultOverlay.querySelector(
+    ".result-score-canvas",
+  );
+
+  if (!(resultScoreCanvas instanceof HTMLCanvasElement)) {
+    throw new Error("The result score canvas must be present");
+  }
+
+  const resultScoreContext = resultScoreCanvas.getContext("2d");
+
+  if (!resultScoreContext) {
+    throw new Error("Could not create the result score canvas context");
+  }
+
   const playerDrawingBounds = {
     x: 1952,
     y: 1169,
@@ -349,6 +363,68 @@ document.addEventListener("DOMContentLoaded", () => {
     height: 1903,
   };
   const gameDurationMilliseconds = 3 * 60 * 1000;
+  const timerDigitPaths = {
+    0: "./assets/game/0.png",
+    1: "./assets/game/１.png",
+    2: "./assets/game/２.png",
+    3: "./assets/game/３.png",
+    4: "./assets/game/４.png",
+    5: "./assets/game/５.png",
+    6: "./assets/game/６.png",
+    7: "./assets/game/７.png",
+    8: "./assets/game/８.png",
+    9: "./assets/game/9.png",
+  };
+  const timerDigitBounds = {
+    0: { x: 7274, y: 316, width: 338, height: 579 },
+    1: { x: 7274, y: 316, width: 338, height: 579 },
+    2: { x: 7273, y: 315, width: 339, height: 580 },
+    3: { x: 7274, y: 316, width: 338, height: 579 },
+    4: { x: 7273, y: 315, width: 339, height: 580 },
+    5: { x: 7274, y: 316, width: 338, height: 579 },
+    6: { x: 7274, y: 316, width: 338, height: 579 },
+    7: { x: 7273, y: 315, width: 339, height: 580 },
+    8: { x: 7274, y: 316, width: 338, height: 579 },
+    9: { x: 7274, y: 316, width: 338, height: 579 },
+  };
+  const resultScoreGuides = [
+    {
+      path: "./assets/game/点数_1000の位.png",
+      bounds: { x: 217, y: 3532, width: 339, height: 580 },
+    },
+    {
+      path: "./assets/game/点数_100の位.png",
+      bounds: { x: 632, y: 3532, width: 339, height: 580 },
+    },
+    {
+      path: "./assets/game/点数_10の位.png",
+      bounds: { x: 1046, y: 3535, width: 339, height: 580 },
+    },
+    {
+      path: "./assets/game/点数_1の位.png",
+      bounds: { x: 1460, y: 3528, width: 339, height: 580 },
+    },
+    {
+      path: "./assets/game/点数_cpu_1000の位.png",
+      bounds: { x: 4138, y: 3551, width: 339, height: 580 },
+    },
+    {
+      path: "./assets/game/点数_cpu_100の位.png",
+      bounds: { x: 4553, y: 3551, width: 339, height: 580 },
+    },
+    {
+      path: "./assets/game/点数_cpu_10の位.png",
+      bounds: { x: 4967, y: 3554, width: 339, height: 580 },
+    },
+    {
+      path: "./assets/game/点数_cpu_1の位.png",
+      bounds: { x: 5381, y: 3547, width: 339, height: 580 },
+    },
+  ];
+  const resultScoreSlots = [
+    resultScoreGuides.slice(0, 4),
+    resultScoreGuides.slice(4),
+  ];
   const cpuScale = Math.min(
     cpuDrawingBounds.width / playerDrawingBounds.width,
     cpuDrawingBounds.height / playerDrawingBounds.height,
@@ -925,30 +1001,6 @@ document.addEventListener("DOMContentLoaded", () => {
       throw new Error("The game timer must be present");
     }
 
-    const timerDigitPaths = {
-      0: "./assets/game/0.png",
-      1: "./assets/game/１.png",
-      2: "./assets/game/２.png",
-      3: "./assets/game/３.png",
-      4: "./assets/game/４.png",
-      5: "./assets/game/５.png",
-      6: "./assets/game/６.png",
-      7: "./assets/game/７.png",
-      8: "./assets/game/８.png",
-      9: "./assets/game/9.png",
-    };
-    const timerDigitBounds = {
-      0: { x: 7274, y: 316, width: 338, height: 579 },
-      1: { x: 7274, y: 316, width: 338, height: 579 },
-      2: { x: 7273, y: 315, width: 339, height: 580 },
-      3: { x: 7274, y: 316, width: 338, height: 579 },
-      4: { x: 7273, y: 315, width: 339, height: 580 },
-      5: { x: 7274, y: 316, width: 338, height: 579 },
-      6: { x: 7274, y: 316, width: 338, height: 579 },
-      7: { x: 7273, y: 315, width: 339, height: 580 },
-      8: { x: 7274, y: 316, width: 338, height: 579 },
-      9: { x: 7274, y: 316, width: 338, height: 579 },
-    };
     const timerColonImage = gameTimer.querySelector(
       ".game-timer-glyph--colon img",
     );
@@ -1047,8 +1099,7 @@ document.addEventListener("DOMContentLoaded", () => {
         stopCpuOpponent();
         renderResultArtwork();
         renderCpuResultArtwork();
-        gameScreen.hidden = true;
-        resultScreen.hidden = false;
+        void finishGame();
       }
     };
 
@@ -1191,7 +1242,14 @@ document.addEventListener("DOMContentLoaded", () => {
     return closestColor;
   };
 
-  const judgeDrawing = async () => {
+  const judgeCanvas = async (sourceCanvas, includeDetails = true) => {
+    if (
+      sourceCanvas !== drawingCanvas &&
+      sourceCanvas !== cpuDrawingCanvas
+    ) {
+      throw new TypeError("Only player and CPU drawing canvases can be judged");
+    }
+
     const pixelCount = drawingCanvas.width * drawingCanvas.height;
     const classifications = new Uint8Array(pixelCount);
     const maskAlphaByPixel = new Uint8Array(pixelCount);
@@ -1209,6 +1267,49 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     const answerMaskContext = createAnswerMaskCanvas();
     const rowsPerChunk = 64;
+    const sourceContext =
+      sourceCanvas === drawingCanvas ? drawingContext : cpuDrawingContext;
+    const cpuPixels =
+      sourceCanvas === cpuDrawingCanvas
+        ? cpuDrawingContext.getImageData(
+            0,
+            0,
+            cpuDrawingCanvas.width,
+            cpuDrawingCanvas.height,
+          ).data
+        : null;
+    const cpuXByDrawingX =
+      cpuPixels === null
+        ? null
+        : Int32Array.from({ length: drawingCanvas.width }, (_, x) => {
+            if (
+              x < playerDrawingBounds.x ||
+              x >= playerDrawingBounds.x + playerDrawingBounds.width
+            ) {
+              return -1;
+            }
+
+            const cpuX = Math.floor(
+              cpuArtworkX + (x - playerDrawingBounds.x) * cpuScale,
+            );
+            return cpuX >= 0 && cpuX < cpuDrawingCanvas.width ? cpuX : -1;
+          });
+    const cpuYByDrawingY =
+      cpuPixels === null
+        ? null
+        : Int32Array.from({ length: drawingCanvas.height }, (_, y) => {
+            if (
+              y < playerDrawingBounds.y ||
+              y >= playerDrawingBounds.y + playerDrawingBounds.height
+            ) {
+              return -1;
+            }
+
+            const cpuY = Math.floor(
+              cpuArtworkY + (y - playerDrawingBounds.y) * cpuScale,
+            );
+            return cpuY >= 0 && cpuY < cpuDrawingCanvas.height ? cpuY : -1;
+          });
 
     for (const path of answerMaskPaths) {
       const image = new Image();
@@ -1245,12 +1346,15 @@ document.addEventListener("DOMContentLoaded", () => {
           drawingCanvas.width,
           chunkHeight,
         ).data;
-        const drawingPixels = drawingContext.getImageData(
-          0,
-          top,
-          drawingCanvas.width,
-          chunkHeight,
-        ).data;
+        const drawingPixels =
+          cpuPixels === null
+            ? sourceContext.getImageData(
+                0,
+                top,
+                drawingCanvas.width,
+                chunkHeight,
+              ).data
+            : null;
         const classificationOffset = top * drawingCanvas.width;
 
         for (let pixel = 0; pixel < answerPixels.length; pixel += 4) {
@@ -1289,22 +1393,50 @@ document.addEventListener("DOMContentLoaded", () => {
               );
           }
 
+          let drawingPixelOffset = pixel;
+          let drawingAlpha;
+
+          if (cpuPixels !== null) {
+            const localPixelIndex = pixel / 4;
+            const drawingX = localPixelIndex % drawingCanvas.width;
+            const drawingY =
+              top + Math.floor(localPixelIndex / drawingCanvas.width);
+            const cpuX = cpuXByDrawingX[drawingX];
+            const cpuY = cpuYByDrawingY[drawingY];
+
+            if (cpuX < 0 || cpuY < 0) {
+              drawingAlpha = 0;
+            } else {
+              drawingPixelOffset =
+                (cpuY * cpuDrawingCanvas.width + cpuX) * 4;
+              drawingAlpha = cpuPixels[drawingPixelOffset + 3];
+            }
+          } else {
+            drawingAlpha = drawingPixels[pixel + 3];
+          }
+
           let classification;
 
-          if (drawingPixels[pixel + 3] === 0) {
+          if (drawingAlpha === 0) {
             classification = classificationCodes.unpainted;
           } else {
+            const red =
+              cpuPixels === null
+                ? drawingPixels[pixel]
+                : cpuPixels[drawingPixelOffset];
+            const green =
+              cpuPixels === null
+                ? drawingPixels[pixel + 1]
+                : cpuPixels[drawingPixelOffset + 1];
+            const blue =
+              cpuPixels === null
+                ? drawingPixels[pixel + 2]
+                : cpuPixels[drawingPixelOffset + 2];
             const actualRgb =
-              (drawingPixels[pixel] << 16) |
-              (drawingPixels[pixel + 1] << 8) |
-              drawingPixels[pixel + 2];
+              (red << 16) | (green << 8) | blue;
             const actualColor =
               colorByRgb.get(actualRgb) ??
-              findClosestDrawingColor(
-                drawingPixels[pixel],
-                drawingPixels[pixel + 1],
-                drawingPixels[pixel + 2],
-              );
+              findClosestDrawingColor(red, green, blue);
 
             classification =
               actualColor === expectedColor
@@ -1334,6 +1466,8 @@ document.addEventListener("DOMContentLoaded", () => {
     counts.ignored =
       pixelCount - counts.correct - counts.incorrect - counts.unpainted;
 
+    if (!includeDetails) return { counts, byColor };
+
     return {
       width: drawingCanvas.width,
       height: drawingCanvas.height,
@@ -1342,6 +1476,91 @@ document.addEventListener("DOMContentLoaded", () => {
       counts,
       byColor,
     };
+  };
+
+  const judgeDrawing = () => judgeCanvas(drawingCanvas);
+
+  const calculateFinalScore = ({ correct, incorrect, unpainted }) => {
+    const targetArea = correct + incorrect + unpainted;
+
+    if (targetArea === 0) return 0;
+
+    return Math.min(
+      2000,
+      Math.max(
+        0,
+        Math.floor((2000 * (correct - 2 * unpainted)) / targetArea),
+      ),
+    );
+  };
+
+  const loadResultStageImage = async (path) => {
+    const image = new Image();
+    image.src = new URL(path, document.baseURI).href;
+    await image.decode();
+
+    if (
+      image.naturalWidth !== resultScoreCanvas.width ||
+      image.naturalHeight !== resultScoreCanvas.height
+    ) {
+      throw new Error(`Result score image dimensions are invalid: ${path}`);
+    }
+
+    return image;
+  };
+
+  const renderResultScores = async (playerScore, cpuScore) => {
+    resultScoreContext.clearRect(
+      0,
+      0,
+      resultScoreCanvas.width,
+      resultScoreCanvas.height,
+    );
+
+    for (const guide of resultScoreGuides) {
+      const image = await loadResultStageImage(guide.path);
+      resultScoreContext.drawImage(image, 0, 0);
+    }
+
+    for (const [scoreIndex, score] of [playerScore, cpuScore].entries()) {
+      const scoreDigits = String(score).padStart(4, "0");
+      const slots = resultScoreSlots[scoreIndex];
+
+      for (let digitIndex = 0; digitIndex < slots.length; digitIndex += 1) {
+        const digit = Number(scoreDigits[digitIndex]);
+        const sourceBounds = timerDigitBounds[digit];
+        const targetBounds = slots[digitIndex].bounds;
+        const image = await loadResultStageImage(timerDigitPaths[digit]);
+
+        resultScoreContext.drawImage(
+          image,
+          sourceBounds.x,
+          sourceBounds.y,
+          sourceBounds.width,
+          sourceBounds.height,
+          targetBounds.x,
+          targetBounds.y,
+          targetBounds.width,
+          targetBounds.height,
+        );
+      }
+    }
+
+    resultScoreCanvas.setAttribute(
+      "aria-label",
+      `プレイヤー: ${String(playerScore).padStart(4, "0")}点、CPU: ${String(cpuScore).padStart(4, "0")}点`,
+    );
+  };
+
+  const finishGame = async () => {
+    const playerCounts = (await judgeCanvas(drawingCanvas, false)).counts;
+    const cpuCounts = (await judgeCanvas(cpuDrawingCanvas, false)).counts;
+    const playerScore = calculateFinalScore(playerCounts);
+    const cpuScore = calculateFinalScore(cpuCounts);
+
+    await renderResultScores(playerScore, cpuScore);
+    gameScreen.hidden = true;
+    resultScreen.hidden = false;
   };
 
   window.ColorBattleGame = Object.freeze({
